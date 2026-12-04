@@ -1,7 +1,8 @@
 {
     "notify_title": "Λουτρό",
     "prompt_bath": "Χρήση Μπάνιου ($%s)",
-    "prompt_luxury_bath": "Πολυτελής Υπηρεσία ($%s)",
+    "prompt_luxury_female": "Γυναίκα βοηθός ($%s)",
+    "prompt_luxury_male": "Άνδρας βοηθός ($%s)",
     "prompt_scrub": "Τρίψιμο",
     "prompt_leave": "Έξοδος",
     "notify_not_enough_money": "Δεν έχεις αρκετά χρήματα!",

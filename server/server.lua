@@ -75,8 +75,9 @@ RegisterNetEvent('rsg-bathing:server:canEnterBath', function(town)
     TriggerClientEvent('rsg-bathing:client:StartBath', src, town)
 end)
 
-RegisterNetEvent('rsg-bathing:server:canEnterDeluxeBath', function()
+RegisterNetEvent('rsg-bathing:server:canEnterDeluxeBath', function(helper)
     local src = source
+    if helper ~= 'female' and helper ~= 'male' then return end
     local town = PlayerTown[src]
     local session = town and BathingSessions[town]
     if not session or session.src ~= src or session.deluxe then return end
@@ -93,7 +94,7 @@ RegisterNetEvent('rsg-bathing:server:canEnterDeluxeBath', function()
     end
 
     session.deluxe = true
-    TriggerClientEvent('rsg-bathing:client:StartDeluxeBath', src, town)
+    TriggerClientEvent('rsg-bathing:client:StartDeluxeBath', src, town, helper)
 end)
 
 RegisterNetEvent('rsg-bathing:server:setBathAsFree', function()

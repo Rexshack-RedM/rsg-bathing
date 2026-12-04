@@ -1,6 +1,8 @@
 # rsg-bathing
 
-Interactive bathhouse system for RedM servers running the RSG Framework. Players pay for a bath, scrub themselves clean using the original RDR2 bathing animations, and can upgrade to an NPC-assisted deluxe bath.
+Version 3.1.0. See [DOCS.md](DOCS.md).
+
+Interactive bathhouse system for RedM servers running the RSG Framework. Players pay for a bath, scrub themselves clean using the original RDR2 bathing animations, and can upgrade to a deluxe bath with a female or male helper.
 
 ## Features
 
@@ -8,6 +10,7 @@ Interactive bathhouse system for RedM servers running the RSG Framework. Players
 - Tub steam and per-body-part soap foam effects (from the RDR2 bathing script)
 - Attendant voice lines (knock/offer, accept, scrub responses, small talk, farewell) and player sighs
 - Health/stamina cores refilled and stress cleared on exit, deluxe bath also fortifies cores (configurable)
+- Choice of female or male helper for the deluxe bath
 - Standard and deluxe (assisted) baths using the native RDR2 anim scenes and move networks
 - Server-authorised payments (`RemoveMoney` result checked) with per-player rate limiting
 - One player per tub and one bath per player, sessions freed on exit, disconnect or resource stop
@@ -57,7 +60,7 @@ No ox_lib required.
 
 ## Usage
 
-Walk up to the tub in any bathhouse and hold the prompt to pay and get in. Hold **Scrub** to clean each body part, buy the **Luxury Service** for an attendant, and use **Get Out** to finish.
+Walk up to the tub in any bathhouse and hold the prompt to pay and get in. Hold **Scrub** to clean each body part, hold **Female Helper** (E) or **Male Helper** (G) to buy the deluxe bath, and use **Get Out** to finish.
 
 ## Exports / State
 
@@ -69,6 +72,6 @@ exports['rsg-bathing']:IsBathingActive()   -- deprecated, kept for compatibility
 
 ## License
 
-GPL-3.0
+GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-Support the Project : https://rexshack.tebex.store/
+Support: https://rexshack.tebex.store

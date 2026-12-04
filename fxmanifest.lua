@@ -4,7 +4,8 @@ game 'rdr3'
 lua54 'yes'
 
 description 'rsg-bathing'
-version '3.0.0'
+version '3.1.0'
+license 'GPL-3.0-or-later'
 
 shared_scripts {
     '@rsg-core/shared/locale.lua',

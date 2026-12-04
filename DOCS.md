@@ -1,144 +1,134 @@
-# rsg-bathing – Docs (v3.0.0)
+# rsg-bathing 3.1.0 - Technical Documentation
+
+## Summary
+Bathhouse script for RSG Framework servers. Players pay to bathe and scrub themselves, and can pay extra for a deluxe bath with a female or male helper. Payment and sessions are handled on the server.
+
+| | |
+|---|---|
+| Version | 3.1.0 |
+| Dependencies | rsg-core, rsg-wardrobe |
+| Optional | rsg-hud (cleanliness and stress display) |
+| Database tables | None |
+| Exports | `IsBathingActive` (client, deprecated) |
+| Commands | None |
+| Interface | Game prompts, no NUI |
 
 ## Contents
-1. Files
-2. How it works
-3. Configuration
-4. Exports and events
-5. Security
-6. Server owner how-tos
-7. Troubleshooting
+1. [Installation](#1-installation)
+2. [Architecture](#2-architecture)
+3. [How it works](#3-how-it-works)
+4. [Configuration](#4-configuration)
+5. [Items and commands](#5-items-and-commands)
+6. [Exports](#6-exports)
+7. [Events and callbacks](#7-events-and-callbacks)
+8. [Data and database](#8-data-and-database)
+9. [Security](#9-security)
+10. [Integration examples](#10-integration-examples)
+11. [Localisation](#11-localisation)
+12. [Server owner how-tos](#12-server-owner-how-tos)
+13. [Troubleshooting](#13-troubleshooting)
+14. [Known limitations](#14-known-limitations)
 
-## 1. Files
-| File | Purpose |
-|---|---|
-| `fxmanifest.lua` | Manifest; depends on `rsg-core`, `rsg-wardrobe` |
-| `config.lua` | Prices, effects, speech, rewards, bathing zones, prompts |
-| `client/client.lua` | Prompts, anim scenes, camera, effects, speech |
-| `client/structs.js` | Native struct helper |
-| `server/server.lua` | Payment, sessions, undress/redress, cleanliness |
-| `server/versionchecker.lua` | GitHub version check |
-| `locales/*.json` | en, de, el, es, fr, ja, nl, pl, pt-br, ro, ru |
+## 1. Installation
+```cfg
+ensure rsg-core
+ensure rsg-wardrobe
+ensure rsg-bathing
+```
+No items, images or database setup.
 
-## 2. How it works
-- Bathhouses: Saint Denis, Valentine, Annesburg, Strawberry, Blackwater, Van Horn, Rhodes and Tumbleweed (own `Pbl_Regular_Outro`).
-- Walk to the tub for the bath prompt. A standard bath scrubs yourself with the RDR2 bathing animations; a deluxe bath adds an NPC attendant.
-- Tub steam and per-part soap foam effects, attendant voice lines and player sighs.
-- On exit: health/stamina cores refilled and stress cleared (deluxe also fortifies cores), dirt, blood, decals and wetness cleared, `cleanliness` metadata set to 100 server-side.
-- The player is invincible while bathing. Clothes come off and back on through rsg-wardrobe.
-- One player per tub and one bath per player. Sessions free on exit, disconnect or resource stop.
-
-## 3. Configuration
-`config.lua`:
-| Option | Default | Meaning |
+## 2. Architecture
+| File | Side | Purpose |
 |---|---|---|
-| `NormalBathPrice` | `1` | Cash, standard bath |
-| `DeluxeBathPrice` | `5` | Cash, deluxe bath |
-| `InteractDistance` | `1.0` | Client prompt range |
-| `ServerMaxDistance` | `3.0` | Server max distance when paying |
-| `ShowBlips` | `true` | Map blips |
-| `Effects` | table | `steam`, `foam` |
-| `Speech` | table | `enabled`, `chatInterval` (ms) |
-| `Rewards` | table | `regular` / `deluxe`: `refillCores`, `fortify`, `clearStress` |
-| `BathingZones` | table | Per town: `dict`, `rag`, `consumer`, `lady`, `guy`, `maidVoice`, `door` |
-| `BathingModes`, `Prompts` | tables | Modes and prompt labels |
+| `fxmanifest.lua` | - | Manifest |
+| `config.lua` | Shared | Settings |
+| `client/client.lua` | Client | Prompts, anim scenes, camera, effects, speech |
+| `client/structs.js` | Client | Native struct helper |
+| `server/server.lua` | Server | Payment, sessions, undress/redress, cleanliness |
+| `server/versionchecker.lua` | Server | GitHub version check |
+| `locales/*.json` | Shared | Text |
 
-## 4. Exports and events
-| Name | Side | Notes |
+## 3. How it works
+1. At a tub, hold the bath prompt. The server checks distance, that the tub is free and takes cash.
+2. The player is undressed, made invincible and can hold Scrub for each body part.
+3. Before scrubbing starts, hold Female Helper (E) or Male Helper (G). The server takes cash and the chosen helper enters. Female uses the zone's `lady` model, male uses `guy`.
+4. Get Out redresses the player, applies `Rewards`, cleans the character and frees the tub. With a helper present, the first Get Out sends the helper away.
+
+One player per tub and one bath per player. Sessions are freed on exit or disconnect.
+
+## 4. Configuration
+| Option | Default | Description |
 |---|---|---|
-| `IsBathingActive()` | client export | True while bathing |
-| `rsg-bathing:client:StartBath` | client event | `(town)` |
-| `rsg-bathing:client:StartDeluxeBath` | client event | `(town)` |
-| `rsg-bathing:client:ToggleInvincibility` | client event | `(state)` |
-| `rsg-bathing:client:RestorePrompts` / `HideDeluxePrompt` | client events | Prompt state |
-| `rsg-bathing:server:canEnterBath` | server event | `(town)`; checks money, distance, tub free |
-| `rsg-bathing:server:canEnterDeluxeBath` | server event | Deluxe once per session |
-| `rsg-bathing:server:setBathAsFree` | server event | Releases the tub |
-| `rsg-bathing:server:undressPlayer` / `dressPlayer` | server events | Only in an active session |
+| `Config.NormalBathPrice` | `1` | Cash, standard bath |
+| `Config.DeluxeBathPrice` | `5` | Cash, deluxe bath (same for either helper) |
+| `Config.InteractDistance` | `1.0` | Client prompt range |
+| `Config.ServerMaxDistance` | `3.0` | Server max distance when paying |
+| `Config.ShowBlips` | `true` | Map blips |
+| `Config.Effects` | table | `steam`, `foam` |
+| `Config.Speech` | table | `enabled`, `chatInterval` (ms) |
+| `Config.Rewards` | table | `regular` / `deluxe`: `refillCores`, `fortify`, `clearStress` |
+| `Config.BathingZones` | table | Per town: `dict`, `rag`, `consumer`, `lady`, `guy`, `maidVoice`, `door`, optional `outro`, `steam` |
+| `Config.BathingModes` | table | Scrub stages: `transition`, `scrub_freq`, `deluxe`, optional `hold_power` |
+| `Config.Prompts` | table | `label`, `id`, optional `control`, `time` |
 
-## 5. Security
-Payments are server-authorised (the `RemoveMoney` result is checked) with per-player rate limiting. Every paid request checks distance on the server. Deluxe can only be bought once per session. Undress/redress is only allowed during an active session.
+## 5. Items and commands
+No items or commands. Keys are game prompts: deluxe female E (default prompt control), male G (`INPUT_INTERACT_OPTION1`), Scrub `INPUT_CONTEXT_X`, Get Out `INPUT_INTERACT_NEG`. The bath prompt uses E.
 
-## 6. How-tos
-- Change prices: edit `NormalBathPrice` and `DeluxeBathPrice`.
-- Make deluxe stronger: raise `Rewards.deluxe.fortify`.
-- Optional: rsg-hud updates the cleanliness display.
-
-## 7. Troubleshooting
-| Problem | Fix |
-|---|---|
-| No prompt | Stand at the tub within `InteractDistance`; check the tub isn't in use |
-| Player stays undressed | Check rsg-wardrobe is running; restart the resource |
-| No steam/foam | Check `Effects` |
-| Bath refused | Not enough cash, or too far from the tub |
-
-Support the Project : https://rexshack.tebex.store/
-
-<!-- BEGIN AUTO-REFERENCE (generated from the code; re-run the generator instead of editing by hand) -->
-
-## Technical reference
-
-Generated from the source of **rsg-bathing 3.0.0**. Names, arguments and defaults below are read straight from the code.
-
-### Dependencies
-
-`rsg-core`, `rsg-wardrobe`
-
-### Configuration
-
-| Option | Default | Notes |
-|---|---|---|
-| `Config.NormalBathPrice` | `1` | cash, standard bath |
-| `Config.DeluxeBathPrice` | `5` | cash, assisted (deluxe) bath |
-| `Config.InteractDistance` | `1.0` | client: how close to the tub to see the prompt |
-| `Config.ServerMaxDistance` | `3.0` | server: max distance allowed when paying |
-| `Config.ShowBlips` | `true` |  |
-| `Config.Effects` | `table` | Effects taken from the RDR2 bathing script (ptfx asset scr_mg_bathing) |
-| `Config.Speech` | `table` | Attendant / player voice lines during the bath |
-| `Config.Rewards` | `table` | Health / stamina cores when leaving the bath |
-| `Config.BathingZones` | `table` |  |
-| `Config.BathingModes` | `table` |  |
-| `Config.Prompts` | `table` |  |
-
-### Exports
-
-**Client**
-
-| Export | Arguments | File |
-|---|---|---|
-| `IsBathingActive` | `` | `client/client.lua` |
-
+## 6. Exports
+`IsBathingActive()` (client) returns the bathing state. Deprecated; use the state bag.
 ```lua
--- example
-local result = exports['rsg-bathing']:IsBathingActive()
+local bathing = exports['rsg-bathing']:IsBathingActive()
 ```
 
-### Events
+## 7. Events and callbacks
+These events are internal; other resources should not call them. No callbacks.
 
-Server events can be fired by any client, so every handler re-validates the player, the arguments and any permission, distance or cooldown on the server. Never add a reward to a handler without those checks.
-
-| Event | Side | Arguments | File |
+| Event | Side | Arguments | Server checks |
 |---|---|---|---|
-| `rsg-bathing:client:ToggleInvincibility` | client | `state` | `client/client.lua` |
-| `rsg-bathing:client:StartDeluxeBath` | client | `town` | `client/client.lua` |
-| `rsg-bathing:client:RestorePrompts` | client | `` | `client/client.lua` |
-| `rsg-bathing:client:HideDeluxePrompt` | client | `` | `client/client.lua` |
-| `rsg-bathing:client:StartBath` | client | `town` | `client/client.lua` |
-| `rsg-bathing:server:canEnterBath` | server | `town` | `server/server.lua` |
-| `rsg-bathing:server:canEnterDeluxeBath` | server | `` | `server/server.lua` |
-| `rsg-bathing:server:setBathAsFree` | server | `` | `server/server.lua` |
-| `rsg-bathing:server:undressPlayer` | server | `` | `server/server.lua` |
-| `rsg-bathing:server:dressPlayer` | server | `` | `server/server.lua` |
+| `rsg-bathing:server:canEnterBath` | server | `town` | Valid town, cooldown, distance, tub free, cash |
+| `rsg-bathing:server:canEnterDeluxeBath` | server | `helper` | `'female'`/`'male'`, own session, once only, cooldown, distance, cash |
+| `rsg-bathing:server:setBathAsFree` | server | - | Active session |
+| `rsg-bathing:server:undressPlayer` | server | - | Active session |
+| `rsg-bathing:server:dressPlayer` | server | - | Active session |
+| `rsg-bathing:client:StartBath` | client | `town` | - |
+| `rsg-bathing:client:StartDeluxeBath` | client | `town, helper` | - |
+| `rsg-bathing:client:RestorePrompts` | client | - | - |
+| `rsg-bathing:client:HideDeluxePrompt` | client | - | - |
+| `rsg-bathing:client:ToggleInvincibility` | client | `state` | - |
 
+## 8. Data and database
+No tables. Sessions are in memory. On exit the server sets `cleanliness` metadata to 100, and `stress` to 0 when `clearStress` is on.
+
+## 9. Security
+Prices come from server config and the `RemoveMoney` result is checked. Paid requests are rate limited and distance checked. See Known limitations.
+
+## 10. Integration examples
 ```lua
--- from a client script
-TriggerServerEvent('rsg-bathing:server:canEnterBath', town)
--- from a server script
-TriggerClientEvent('rsg-bathing:client:ToggleInvincibility', source, state)
+-- client: skip your own action while the player is bathing
+if LocalPlayer.state.isBathingActive then return end
 ```
 
-### Locales
+## 11. Localisation
+en, de, el, es, fr, ja, nl, pl, pt-br, ro, ru. Set with `setr rsg:locale "en"`.
 
-Language files in `locales/`: `de`, `el`, `en`, `es`, `fr`, `ja`, `nl`, `pl`, `pt-br`, `ro`, `ru`. Set the language with `setr rsg:locale "en"`.
+## 12. Server owner how-tos
+- Change prices: `NormalBathPrice`, `DeluxeBathPrice`.
+- Change a helper: edit `lady` or `guy` for that town.
+- Change the male helper key: set `control` on the `DELUXE_MALE` prompt.
 
-<!-- END AUTO-REFERENCE -->
+## 13. Troubleshooting
+| Problem | Cause / fix |
+|---|---|
+| No bath prompt | Stand within `InteractDistance` of the tub |
+| Deluxe prompts gone | They hide once you start scrubbing, or if you can't afford it |
+| Player stays undressed | Check rsg-wardrobe is running |
+| Male helper is silent | Voice lines only play for the `lady` model |
+
+## 14. Known limitations
+- The male helper has no voice lines and uses the maid's animations and the `Female` anim scene slot.
+- `setBathAsFree` does not check the bath was finished, so a modified client can get the rewards early after paying.
+
+## License
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Support: https://rexshack.tebex.store

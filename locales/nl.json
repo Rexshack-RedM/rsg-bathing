@@ -1,7 +1,8 @@
 {
     "notify_title": "Badhuis",
     "prompt_bath": "Gebruik het bad ($%s)",
-    "prompt_luxury_bath": "Luxe service ($%s)",
+    "prompt_luxury_female": "Vrouwelijke hulp ($%s)",
+    "prompt_luxury_male": "Mannelijke hulp ($%s)",
     "prompt_scrub": "Schrobben",
     "prompt_leave": "Uitstappen",
     "notify_not_enough_money": "Je hebt niet genoeg geld!",

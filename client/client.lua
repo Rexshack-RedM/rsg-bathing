@@ -10,6 +10,8 @@ local hadDeluxe = false
 local steamFx = nil
 local foamFx = {}           -- bone -> looped ptfx handle
 
+local DELUXE_PROMPTS = { 'DELUXE_FEMALE', 'DELUXE_MALE' }
+
 local PTFX_ASSET = 'scr_mg_bathing'
 -- foam per scrub stage, values from RDR2 bathing.c (func_217); bones from rdr3_discoveries boneNames
 local FOAM = {
@@ -327,13 +329,13 @@ local function exitPremiumBath(disableScrub)
     RenderScriptCams(true, true, 0, true, false, 0)
 end
 
-RegisterNetEvent('rsg-bathing:client:StartDeluxeBath', function(town)
+RegisterNetEvent('rsg-bathing:client:StartDeluxeBath', function(town, helper)
     if town ~= currentTown or not LocalPlayer.state.isBathingActive then return end
     if not currentAnimScene or not Citizen.InvokeNative(0x25557E324489393C, currentAnimScene) then return end
     deleteAnimScene(currentAnimScene)
 
     local zone = Config.BathingZones[town]
-    local model = IsPedMale(ped()) and zone.lady or zone.guy
+    local model = helper == 'male' and zone.guy or zone.lady
     if not loadModel(model) then return end
     bathingPed = CreatePed(model, GetEntityCoords(ped()) + vector3(0.0, 0.0, 5.0), 0.0, false, false, true, true)
     spawned[#spawned + 1] = bathingPed
@@ -363,11 +365,11 @@ end)
 
 RegisterNetEvent('rsg-bathing:client:RestorePrompts', function()
     if not LocalPlayer.state.isBathingActive or bathingPed then return end
-    togglePrompts({ 'STOP_BATHING', 'REQUEST_DELUXE_BATHING', 'SCRUB' }, true)
+    togglePrompts({ 'STOP_BATHING', 'DELUXE_FEMALE', 'DELUXE_MALE', 'SCRUB' }, true)
 end)
 
 RegisterNetEvent('rsg-bathing:client:HideDeluxePrompt', function()
-    togglePrompts({ 'REQUEST_DELUXE_BATHING' }, false)
+    togglePrompts(DELUXE_PROMPTS, false)
     togglePrompts({ 'STOP_BATHING', 'SCRUB' }, true)
 end)
 
@@ -414,8 +416,10 @@ local function action(name)
     togglePrompts('ALL', false)
     if name == 'START_BATHING' then
         TriggerServerEvent('rsg-bathing:server:canEnterBath', currentTown)
-    elseif name == 'REQUEST_DELUXE_BATHING' then
-        TriggerServerEvent('rsg-bathing:server:canEnterDeluxeBath')
+    elseif name == 'DELUXE_FEMALE' then
+        TriggerServerEvent('rsg-bathing:server:canEnterDeluxeBath', 'female')
+    elseif name == 'DELUXE_MALE' then
+        TriggerServerEvent('rsg-bathing:server:canEnterDeluxeBath', 'male')
     elseif name == 'STOP_BATHING' then
         exitBathing()
     end
@@ -464,7 +468,7 @@ RegisterNetEvent('rsg-bathing:client:StartBath', function(town)
     SetCamFov(currentCam, GetFinalRenderedCamFov())
     RenderScriptCams(true, true, 0, true, false, 0)
 
-    togglePrompts({ 'STOP_BATHING', 'REQUEST_DELUXE_BATHING', 'SCRUB' }, true)
+    togglePrompts({ 'STOP_BATHING', 'DELUXE_FEMALE', 'DELUXE_MALE', 'SCRUB' }, true)
     startSteam(town)
     hadDeluxe = false
 
@@ -482,7 +486,7 @@ RegisterNetEvent('rsg-bathing:client:StartBath', function(town)
         if bathMode > #modes and promptEnabled('SCRUB') then togglePrompts({ 'SCRUB' }, false) end
 
         if IsControlPressed(0, `INPUT_CONTEXT_X`) and promptEnabled('SCRUB') then
-            if promptEnabled('REQUEST_DELUXE_BATHING') then togglePrompts({ 'REQUEST_DELUXE_BATHING' }, false) end
+            if promptEnabled('DELUXE_FEMALE') then togglePrompts(DELUXE_PROMPTS, false) end
             waitState('Scrub_Idle')
 
             while IsControlPressed(0, `INPUT_CONTEXT_X`) do
@@ -509,7 +513,7 @@ RegisterNetEvent('rsg-bathing:client:StartBath', function(town)
                         holdTime = 0.0
                         if bathingPed then maidSpeak('SCRUB_RESPONSE') else playerSpeak('SIGH_LOW') end
                         if bathMode + 1 > #modes then
-                            togglePrompts({ 'REQUEST_DELUXE_BATHING', 'SCRUB' }, false)
+                            togglePrompts({ 'DELUXE_FEMALE', 'DELUXE_MALE', 'SCRUB' }, false)
                             fullyCleanPed(ped())
                             bathMode = #modes + 1
                             if bathingPed then Wait(750) exitPremiumBath(true) end
@@ -539,7 +543,11 @@ RegisterNetEvent('rsg-bathing:client:StartBath', function(town)
             end
         end
 
-        if promptCompleted('REQUEST_DELUXE_BATHING') then action('REQUEST_DELUXE_BATHING') end
+        if promptCompleted('DELUXE_FEMALE') then
+            action('DELUXE_FEMALE')
+        elseif promptCompleted('DELUXE_MALE') then
+            action('DELUXE_MALE')
+        end
         if promptCompleted('STOP_BATHING') then action('STOP_BATHING') end
         Wait(10)
     end

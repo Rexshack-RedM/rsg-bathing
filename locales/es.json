@@ -1,7 +1,8 @@
 {
     "notify_title": "Casa de baños",
     "prompt_bath": "Usar el baño ($%s)",
-    "prompt_luxury_bath": "Servicio de lujo ($%s)",
+    "prompt_luxury_female": "Asistente femenina ($%s)",
+    "prompt_luxury_male": "Asistente masculino ($%s)",
     "prompt_scrub": "Frotar",
     "prompt_leave": "Salir",
     "notify_not_enough_money": "¡No tienes suficiente dinero!",
