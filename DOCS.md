@@ -109,7 +109,7 @@ if LocalPlayer.state.isBathingActive then return end
 ```
 
 ## 11. Localisation
-en, de, el, es, fr, ja, nl, pl, pt-br, ro, ru. Set with `setr rsg:locale "en"`.
+en, de, el, es, fr, ja, nl, pl, pt-br, ro, ru, zh-cn, zh-tw. Set with `setr rsg:locale "en"`.
 
 ## 12. Server owner how-tos
 - Change prices: `NormalBathPrice`, `DeluxeBathPrice`.

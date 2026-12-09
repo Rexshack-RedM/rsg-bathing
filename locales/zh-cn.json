@@ -1,0 +1,11 @@
+{
+    "notify_title": "澡堂",
+    "prompt_bath": "使用浴缸（$%s）",
+    "prompt_luxury_female": "女侍者（$%s）",
+    "prompt_luxury_male": "男侍者（$%s）",
+    "prompt_scrub": "搓洗",
+    "prompt_leave": "出来",
+    "notify_not_enough_money": "你的钱不够！",
+    "notify_occupied": "这个房间现在有人！",
+    "blip_name": "澡堂"
+}
