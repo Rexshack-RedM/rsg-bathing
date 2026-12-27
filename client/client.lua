@@ -1,4 +1,3 @@
-local RSGCore = exports['rsg-core']:GetCoreObject()
 
 local Prompts = {}          -- id -> prompt handle
 local promptsEnabled = false

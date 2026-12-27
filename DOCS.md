@@ -1,11 +1,11 @@
-# rsg-bathing 3.1.0 - Technical Documentation
+# rsg-bathing 3.1.1 - Technical Documentation
 
 ## Summary
 Bathhouse script for RSG Framework servers. Players pay to bathe and scrub themselves, and can pay extra for a deluxe bath with a female or male helper. Payment and sessions are handled on the server.
 
 | | |
 |---|---|
-| Version | 3.1.0 |
+| Version | 3.1.1 |
 | Dependencies | rsg-core, rsg-wardrobe |
 | Optional | rsg-hud (cleanliness and stress display) |
 | Database tables | None |

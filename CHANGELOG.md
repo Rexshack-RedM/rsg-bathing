@@ -2,6 +2,11 @@
 
 All notable changes to rsg-bathing. Newest first.
 
+## 3.1.1
+
+### Removed
+- Unused core object in `client/client.lua`.
+
 ## 3.1.0
 
 ### Added
